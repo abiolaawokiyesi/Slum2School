@@ -37,6 +37,7 @@ Open your project at <https://supabase.com>, go to **SQL Editor → New query**,
 | 10 | `10_v613_company_requisition.sql` | **v6.13.** Cloud copy of the company-format requisition and private storage for vendor invoices |
 | 11 | `11_v613_account_approval.sql` | **v6.13.** HR approves or declines every new account. New sign-ups are blocked by the database until approved. Existing accounts stay approved |
 | 12 | `12_v613_requisition_drafts.sql` | **v6.13.** Requisition drafts: lets a draft be saved to, and edited in, the cloud |
+| 13 | `13_v614_learner_records.sql` | **v6.14.** Learner Records: one table for every learner, register, score and tracing record, with rules so a teacher sees only their own classes |
 
 Every file is safe to run more than once, so if you lose your place you can start that file again.
 Green "Success" with no rows returned is the normal result for files 1 to 5.
