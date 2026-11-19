@@ -119,11 +119,11 @@ function setBadge() {
 LR.syncBadge = () => { const e = $('lr-sync'); if (e) e.innerHTML = syncHTML(); };
 function syncHTML() {
   const s = LR.syncState();
-  if (s.memoryOnly) return '<span style="color:var(--rd)">This browser cannot keep records on the device. Use a normal (not private) window.</span>';
-  if (!s.cloud) return '<span style="color:var(--am)">Offline. Everything you enter is saved on this device and uploads when you are back online' + (s.dirty ? ' (' + s.dirty + ' waiting)' : '') + '.</span>';
+  if (s.memoryOnly) return '<span style="color:var(--rd)">Cannot save on this device. Use a normal window, not private.</span>';
+  if (!s.cloud) return '<span style="color:var(--am)">Offline. Saved on this device, uploads later' + (s.dirty ? ' (' + s.dirty + ' waiting)' : '') + '.</span>';
   if (s.err) return '<span style="color:var(--rd)">Cloud sync problem: ' + esc(s.err) + '</span>';
   if (s.dirty) return '<span style="color:var(--am)">' + s.dirty + ' change' + (s.dirty === 1 ? '' : 's') + ' uploading…</span>';
-  return '<span style="color:var(--gn)">Saved and synced' + (s.last ? ' at ' + p2(s.last.getHours()) + ':' + p2(s.last.getMinutes()) : '') + '.</span>' + (s.rejected ? ' <span class="lr-note">' + s.rejected + ' change(s) were not accepted by the server (not your class).</span>' : '');
+  return '<span style="color:var(--gn)">Saved and synced' + (s.last ? ' at ' + p2(s.last.getHours()) + ':' + p2(s.last.getMinutes()) : '') + '.</span>' + (s.rejected ? ' <span class="lr-note">' + s.rejected + ' change(s) refused by the server.</span>' : '');
 }
 function defaultsFromCalendar() {
   const ct = currentTerm(); if (!S.session) { S.session = ct.session; S.term = ct.term; }
@@ -134,12 +134,12 @@ function defaultsFromCalendar() {
 function render() {
   const root = $('lr-root'); if (!root) return;
   const a = access();
-  if (!a.level) { root.innerHTML = '<div class="card">' + empty('You do not have access to learner records. Ask HR to add you under Setup > Teachers and classes.') + '</div>'; return; }
+  if (!a.level) { root.innerHTML = '<div class="card">' + empty('No access. Ask the Super Admin.') + '</div>'; return; }
   defaultsFromCalendar();
   const tabs = TABS.filter(t => !t.admin || a.level === 'admin');
   if (!tabs.find(t => t.k === S.tab)) S.tab = 'ov';
   const keep = $('lr-body') ? $('lr-body').scrollTop : 0;
-  root.innerHTML = `<div class="ph"><div><div class="pt">Learner Records</div><div class="ps">One record for every learner, from Early Class to SSS 3 · ${a.level === 'admin' ? 'Records administrator (all classes)' : 'Teacher (' + a.classes.length + ' class' + (a.classes.length === 1 ? '' : 'es') + ')'} · <span id="lr-sync">${syncHTML()}</span></div></div>
+  root.innerHTML = `<div class="ph"><div><div class="pt">Learner Records</div><div class="ps">Early Class to SSS 3 · ${a.super ? 'Super Admin' : a.level === 'teacher' ? 'Teacher, ' + a.classes.length + ' class' + (a.classes.length === 1 ? '' : 'es') : ROLE_NAMES[a.role] || ''} · <span id="lr-sync">${syncHTML()}</span></div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="syncNow" title="Upload and download changes now"><i class="ti ti-refresh"></i>Sync</button></div></div>
     <div class="lr-tabs">${tabs.map(t => `<div class="lr-tab${S.tab === t.k ? ' on' : ''}" data-a="tab" data-p="${t.k}"><i class="ti ti-${t.i}"></i>${t.n}</div>`).join('')}</div>
     <div id="lr-body"></div>`;
@@ -162,7 +162,7 @@ function classSelect(id, val, onchange) {
   const cs = myClasses();
   return `<select class="lr-in" ${id ? 'id="' + id + '"' : ''} data-c="${onchange}">${cs.length ? cs.map(c => `<option value="${c.id}"${c.id === val ? ' selected' : ''}>${esc(c.name)} (${esc(lvName(c.level))})</option>`).join('') : '<option value="">No class yet</option>'}</select>`;
 }
-const noClass = () => `<div class="card">${empty(isAdmin() ? 'No classes yet. Go to Setup and add your classes first.' : 'You have not been given a class yet. Ask HR to assign you under Setup > Teachers and classes.')}${isAdmin() ? '<div style="text-align:center"><button class="btn p" data-a="tab" data-p="setup">Open Setup</button></div>' : ''}</div>`;
+const noClass = () => `<div class="card">${empty(isAdmin() ? 'No classes yet. Add them in Setup.' : 'No class assigned. Ask the Super Admin.')}${isAdmin() ? '<div style="text-align:center"><button class="btn p" data-a="tab" data-p="setup">Open Setup</button></div>' : ''}</div>`;
 const teachersOf = classId => list('access').filter(a => a.role === 'teacher' && (a.classes || []).indexOf(classId) >= 0).map(a => a.name || a.email);
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
 const pbar = v => `<div class="lr-pbar"><i style="width:${v || 0}%;${v != null && v < 60 ? 'background:var(--rd)' : v != null && v < 85 ? 'background:var(--am)' : ''}"></i></div>`;
@@ -177,7 +177,7 @@ TAB.ov = function () {
   const unacc = visibleLearners().filter(l => l.status === 'Unaccounted For').length;
   const rows = my.map(c => {
     const ros = rosterOf(c.id), d = attDoc(c.id, t), tr = termRange(ct.term), st = tr ? classAttStats(c.id, tr.start, t < tr.end ? t : tr.end) : { pct: null };
-    const bs = classBroadsheet(c.id, ct.session, ct.term), avgs = bs.rows.filter(r => r.calc.avg != null).map(r => r.calc.avg);
+    let bs = classBroadsheet(c.id, ct.session, ct.term, 'E'); if (!bs.rows.some(r => r.calc.avg != null)) bs = classBroadsheet(c.id, ct.session, ct.term, 'M'); const avgs = bs.rows.filter(r => r.calc.avg != null).map(r => r.calc.avg);
     const avg = avgs.length ? r1(avgs.reduce((x, y) => x + y, 0) / avgs.length) : null;
     const cs = openCases().filter(x => x.classId === c.id).length;
     return `<tr><td><strong>${esc(c.name)}</strong><div class="lr-note">${esc(lvName(c.level))}${teachersOf(c.id).length ? ' · ' + esc(teachersOf(c.id).join(', ')) : ''}</div></td><td>${ros.length}</td>
@@ -194,8 +194,8 @@ TAB.ov = function () {
     <div class="lr-kpi"><b style="color:${cases ? 'var(--am)' : 'var(--nv)'}">${cases}</b><span>Open tracing cases</span></div>
     <div class="lr-kpi"><b style="color:${unacc ? 'var(--rd)' : 'var(--nv)'}">${unacc}</b><span>Unaccounted for</span></div>
   </div>
-  <div class="card"><div class="ch"><div><div class="ct">What needs doing</div><div class="cs">Built from your registers, returns and checks. ${esc(ct.session)}, Term ${ct.term}</div></div></div>
-    ${tk.length ? tk.slice(0, 25).map(x => `<div style="display:flex;gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin-bottom:5px;background:#fff;flex-wrap:wrap"><div style="flex:1;min-width:200px;font-size:12px"><strong>${esc(x.classId ? className(x.classId) : '')}</strong>${x.classId ? ' · ' : ''}${esc(x.title)}<div class="lr-note">Due ${nice(x.due)}</div></div>${sevBadge(x.sev)}<button class="btn sm" data-a="go" data-p="${x.tab}|${x.sub || ''}|${x.classId || ''}">Open</button></div>`).join('') + (tk.length > 25 ? '<div class="lr-note" style="text-align:center">…and ' + (tk.length - 25) + ' more</div>' : '') : empty('Nothing is overdue. Well done.')}
+  <div class="card"><div class="ch"><div><div class="ct">What needs doing</div><div class="cs">${esc(ct.session)}, Term ${ct.term}</div></div></div>
+    ${tk.length ? tk.slice(0, 25).map(x => `<div style="display:flex;gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin-bottom:5px;background:#fff;flex-wrap:wrap"><div style="flex:1;min-width:200px;font-size:12px"><strong>${esc(x.classId ? className(x.classId) : '')}</strong>${x.classId ? ' · ' : ''}${esc(x.title)}<div class="lr-note">Due ${nice(x.due)}</div></div>${sevBadge(x.sev)}<button class="btn sm" data-a="go" data-p="${x.tab}|${x.sub || ''}|${x.classId || ''}">Open</button></div>`).join('') + (tk.length > 25 ? '<div class="lr-note" style="text-align:center">…and ' + (tk.length - 25) + ' more</div>' : '') : empty('Nothing overdue.')}
   </div>
   ${my.length ? `<div class="card"><div class="ch"><div class="ct">Classes at a glance</div></div><div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Class</th><th>Learners</th><th>Today's register</th><th>Term attendance</th><th>Average score</th><th>Cases</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>` : ''}`;
 };

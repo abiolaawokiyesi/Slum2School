@@ -1,57 +1,30 @@
-# What's new in v6.14.0 (18 November 2026)
+# v6.14.0 (18-19 Nov 2026)
 
-## Printing fix: logo cut off
-Office printers cannot print to the very edge of the paper, which cut the logo (it sits 3 mm from the
-top edge, as in the company document). Every company-format print (requisition, payroll, attendance
-reports and the new learner documents) now asks **How are you printing?**
-* **Office printer (recommended)**: keeps the full-page photo, and moves the logo, text and footer slightly
-  inward (about 11 mm from the edge) so nothing is cut.
-* **Save as PDF or borderless printer**: the exact company positions.
-Tick "Remember my choice" to stop being asked. **Requisitions > Print setting** changes it later.
-In the print window choose paper A4, margins None, scale 100%, and tick Background graphics.
+## Daily Tracker (new, sidebar)
+Based on the Daily Goal and Performance Tracker workbook.
+- **Today:** up to any number of tasks, each with Q1-Q4, done %, evidence link, status, blocker. Score = weighted completion. Target 80%. Cleared = 80%+ and manager approved.
+- **Week:** weekly plan and a Mon-Fri summary. **Month:** calendar of scores and totals.
+- **Team** (managers, HR, ED, Super Admin): day, week or month view, approval queue, print.
+- **Staff list** (HR, ED, Super Admin): add, edit, copy and delete staff. **Load sample data** adds the 16 staff from the workbook with 45 days of tasks. **Delete sample data** removes it.
+- Reuse: copy last day, copy last week's plan, copy a task, copy a staff member.
+- Cloud: run `supabase/14_v614_performance_tracker.sql`.
 
-## Learner Records (new, sidebar: Learner Records)
-One system that follows every learner from Early Class to SSS 3, from enrolment to exit.
+## Learner Records (new, sidebar)
+- One record and one permanent ID per learner, Early Class to SSS 3.
+- Teachers take daily attendance. Weekly returns, monthly checks, termly roll call, yearly household update, 6 and 12 month leaver calls.
+- **Scores:** CA1 to CA4 (10 each) and Exam (60), for mid-term and end of term. Only the **Head teacher** and the **Education and Innovation Manager** enter scores. Teachers get an Excel **template**; the Head teacher or Education Manager **uploads** the filled file.
+- Grades, academic level, class position, comparison with the previous class or term.
+- 30-day tracing, unaccounted-for list, annual check.
+- Data dictionary, data-handling procedures, audit log.
+- **Access is given only by the Super Admin** (Setup > Access): Teacher, Head teacher, Education and Innovation Manager, Records administrator, View only. HR and ED need a grant unless they are Super Admin.
+- **Sample data:** Setup > Sample data loads 100 learners in 10 classes. Edit or delete them like real records.
+- Cloud: run `supabase/13_v614_learner_records.sql`.
 
-* **One record, one unique ID.** Each learner gets a permanent Learner ID (S2S-26-K7M3QXA) that never
-  changes and is never reused. The last character is a check character, so a mistyped ID is caught.
-  The record holds the whole life cycle: enrolment, class changes, promotion, repeat, exit and where
-  they went. Enrol one by one or paste a list. Duplicates are caught. Guardian consent is required.
-* **Daily attendance.** Teachers take the register for their class every school day (Present, Late,
-  Absent, Excused, with a reason). Missing registers show as overdue tasks.
-* **Weekly returns.** Teachers submit the week; the records administrator accepts it or sends it back.
-  An all-classes board shows who has and has not submitted.
-* **Broadsheet.** Teachers key in CA and exam scores for every subject. Totals, grade, academic level
-  (Advanced, Proficient, Competent, Developing, Basic, Beginning) and class position work themselves
-  out. The grading bands, subjects per level, marks and pass mark are set under Setup. Landscape print.
-* **Comparison.** For a class or one learner: now against the previous term, or against the same term
-  last session in the previous class, with the change per learner and per subject.
-* **Monthly verification, termly roll call, annual household update, leaver follow-up at 6 and 12
-  months.** Each has a task list, a status per class, and print.
-* **30-day tracing protocol.** A case opens by itself when a learner misses 5 school days in a row without
-  a reason. It walks through call, second call, home visit, community enquiries, escalation and a
-  decision at day 30. Unresolved cases become **Unaccounted for**, which stays on the register until the
-  learner is found. An **annual accountability check** lists learners who can no longer be accounted for.
-* **Data protection.** One data dictionary (every field, its meaning and allowed values) and a set of
-  data-handling procedures (draft until the Executive Director approves them). Teachers see only their
-  classes. Phone numbers are partly hidden in lists. Every view of a record, edit, export and print is in the
-  audit log. Exports are for records administrators only, with an anonymised option.
+## Printing
+Company-format prints ask **Print setup**: office printer (logo clear of the edge) or PDF/borderless (exact layout). Change it under Requisitions > Print setting.
 
-### Who can use it
-HR, the Executive Director and Admins see everything. Teachers are added under **Setup > Teachers and
-classes** and see only their own classes.
+## Wording
+Help text, messages and notes across the portal are shorter.
 
-### Setting it up
-1. Setup > Classes: **Add a class for every level**, then rename or add classes per centre.
-2. Setup > Teachers and classes: add each teacher and tick their classes.
-3. Setup > Calendar: check the term dates.
-4. Enrol learners (Learners tab).
-
-### Works offline
-Records are stored on the device first and upload by themselves when there is a connection. To bring
-every teacher's records together in the cloud, run `supabase/13_v614_learner_records.sql` once in the
-Supabase SQL Editor. The database then enforces who can see which class.
-
-### Open for you to decide
-* The data-handling procedures need the Executive Director's approval (Data and privacy tab).
-* Name the Data Protection Officer and set the retention period after the follow-up period. Until it is set, nothing is deleted.
+## Build
+`tools/build.ps1` rebuilds the Learner Records and Daily Tracker modules from `tools/learners` and `tools/perf`.

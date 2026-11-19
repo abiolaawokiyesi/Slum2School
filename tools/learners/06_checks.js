@@ -9,8 +9,8 @@ const HOW = ['In class', 'Phone call', 'Home visit', 'Message'];
 
 /* what is being ticked, per kind */
 const KINDS = {
-  ver: { title: 'Monthly learner verification', help: 'Once a month confirm that every learner is still enrolled and attending.', opts: [['V', 'Verified, attending'], ['N', 'Not attending'], ['U', 'Cannot confirm']], period: () => S.vm, label: p => monthLabel(p) },
-  roll: { title: 'Termly roll call', help: 'Once a term see every learner, in person or by video, and record them.', opts: [['S', 'Seen'], ['K', 'Absent, reason known'], ['X', 'Absent, reason unknown']], period: () => termPeriod(S.session, S.term), label: p => p.replace('|T', ', Term ') }
+  ver: { title: 'Monthly learner verification', help: 'Confirm each learner every month.', opts: [['V', 'Verified, attending'], ['N', 'Not attending'], ['U', 'Cannot confirm']], period: () => S.vm, label: p => monthLabel(p) },
+  roll: { title: 'Termly roll call', help: 'See every learner once a term.', opts: [['S', 'Seen'], ['K', 'Absent, reason known'], ['X', 'Absent, reason unknown']], period: () => termPeriod(S.session, S.term), label: p => p.replace('|T', ', Term ') }
 };
 function checkProgress(kind, period, classId) {
   const ros = rosterOf(classId), done = ros.filter(l => getChk(kind, period, l.id)).length;
@@ -78,7 +78,7 @@ function hhHTML() {
   if (!S.classId) return noClass();
   const ros = rosterOf(S.classId), done = ros.filter(l => hhOf(S.session, l.id)).length;
   const board = isAdmin() ? `<div class="card"><div class="ch"><div class="ct">All classes: ${esc(S.session)}</div></div><div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Class</th><th>Households updated</th><th></th><th></th></tr></thead><tbody>${myClasses().map(c => { const r = rosterOf(c.id), d = r.filter(l => hhOf(S.session, l.id)).length; return `<tr><td><strong>${esc(c.name)}</strong></td><td>${d}/${r.length}</td><td style="min-width:110px">${pbar(pct(d, r.length))}</td><td><button class="btn sm" data-a="chkOpen" data-p="${c.id}">Open</button></td></tr>`; }).join('')}</tbody></table></div></div>` : '';
-  return `${board}<div class="card"><div class="ch"><div><div class="ct">Annual household update</div><div class="cs">Once a session, confirm each learner's guardian, contacts, address and household with the family.</div></div></div>
+  return `${board}<div class="card"><div class="ch"><div><div class="ct">Annual household update</div><div class="cs">Confirm details with each family once a session.</div></div></div>
    <div class="lr-bar">${classSelect('', S.classId, 'attClass')}${sessSelect(S.session, 'scSess')}<span class="lr-note">${done}/${ros.length} households updated</span><div style="flex:1;min-width:90px">${pbar(pct(done, ros.length))}</div><button class="btn sm" data-a="hhPrint"><i class="ti ti-printer"></i>Print list</button></div>
    <div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Learner</th><th>Guardian</th><th>Phone</th><th>Updated</th><th></th></tr></thead><tbody>
    ${ros.map(l => { const h = hhOf(S.session, l.id); return `<tr><td>${esc(fullName(l))}</td><td>${esc(l.guardian || '')}</td><td>${esc(mask(l.phone))}</td><td>${h ? '<span class="bdg bg">' + nice(h.date) + '</span><div class="lr-note">' + esc(h.how || '') + '</div>' : '<span class="bdg ba">Pending</span>'}</td><td style="white-space:nowrap"><button class="btn sm${h ? '' : ' p'}" data-a="hhOpen" data-p="${esc(l.id)}">${h ? 'Edit' : 'Update'}</button>${h ? '' : ` <button class="btn sm" data-a="hhSame" data-p="${esc(l.id)}" title="Everything confirmed as it is">No change</button>`}</td></tr>`; }).join('') || `<tr><td colspan="5">${empty('No active learners.')}</td></tr>`}
@@ -109,10 +109,10 @@ X.hhSave = id => {
   saveHH(id, { guardian: mval('h_guardian'), guardianRel: mval('h_rel'), phone: mval('h_phone'), phone2: mval('h_phone2'), address: mval('h_address'), household: num(mval('h_hh')), orphan: mval('h_orphan'), support: mval('h_support') }, mval('h_how'), mval('h_note'));
   closeModal(); tst('Household updated'); render();
 };
-X.hhSame = id => { if (!confirm('Confirm that the guardian, phone and address on file are all still correct?')) return; saveHH(id, {}, 'Confirmed, no change', ''); tst('Confirmed'); render(); };
+X.hhSame = id => { if (!confirm('Guardian, phone and address unchanged?')) return; saveHH(id, {}, 'Confirmed, no change', ''); tst('Confirmed'); render(); };
 X.hhPrint = () => {
   const c = cls(S.classId), rows = rosterOf(S.classId).map((l, i) => { const h = hhOf(S.session, l.id); return [i + 1, esc(fullName(l)), esc(l.guardian || ''), esc(l.phone || ''), h ? nice(h.date) : 'Pending', h ? esc(h.how || '') : '']; });
-  printPortrait('ANNUAL HOUSEHOLD UPDATE: ' + S.session, (c ? c.name : '').toUpperCase(), ptable([20, 130, 110, 80, 70, 100], ['S/N', 'LEARNER', 'GUARDIAN', 'PHONE', 'UPDATED', 'CONFIRMED BY'], rows), 'Contains personal information. Keep it secure and shred after use.', ['Class teacher']);
+  printPortrait('ANNUAL HOUSEHOLD UPDATE: ' + S.session, (c ? c.name : '').toUpperCase(), ptable([20, 130, 110, 80, 70, 100], ['S/N', 'LEARNER', 'GUARDIAN', 'PHONE', 'UPDATED', 'CONFIRMED BY'], rows), 'Personal data. Shred after use.', ['Class teacher']);
 };
 
 /* ═════════════ leaver follow-up (6 and 12 months) ═════════════ */
@@ -122,7 +122,7 @@ function leaverHTML() {
   const ls = visibleLearners().filter(l => !isActive(l) && l.exitDate && l.status !== 'Unaccounted For');
   const rows = []; ls.forEach(l => leaverDue(l).forEach(d => rows.push({ l: l, d: d, left: diff(today(), d.due) })));
   const f = S.lvF, shown = rows.filter(r => f === 'all' ? true : f === 'done' ? r.d.done : !r.d.done && r.left <= 45).sort((a, b) => a.d.due < b.d.due ? -1 : 1);
-  return `<div class="card"><div class="ch"><div><div class="ct">Leaver follow-up</div><div class="cs">Six and twelve months after a learner leaves, contact them or the family and record what they are doing now.</div></div></div>
+  return `<div class="card"><div class="ch"><div><div class="ct">Leaver follow-up</div><div class="cs">Call 6 and 12 months after exit.</div></div></div>
   <div class="lr-bar"><select class="lr-in" data-c="lvF"><option value="open"${f === 'open' ? ' selected' : ''}>Due now or soon</option><option value="done"${f === 'done' ? ' selected' : ''}>Completed</option><option value="all"${f === 'all' ? ' selected' : ''}>All</option></select><span class="lr-note">${rows.filter(r => !r.d.done && r.left < 0).length} overdue</span></div>
   <div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Former learner</th><th>Left</th><th>Follow-up</th><th>Due</th><th>Result</th><th></th></tr></thead><tbody>
   ${shown.map(r => `<tr><td>${esc(fullName(r.l))}<div class="lr-note">${esc(r.l.id)}</div></td><td>${nice(r.l.exitDate)}<div class="lr-note">${esc(r.l.exitType || '')}</div></td><td>${r.d.m} months</td><td>${nice(r.d.due)} ${!r.d.done ? (r.left < 0 ? '<span class="bdg br">Overdue</span>' : r.left < 15 ? '<span class="bdg ba">Soon</span>' : '') : ''}</td><td>${r.d.done ? '<span class="bdg bg">' + esc(r.d.done.outcome) + '</span><div class="lr-note">' + nice(r.d.done.date) + ' · ' + esc(r.d.done.how || '') + '</div>' : '-'}</td><td><button class="btn sm${r.d.done ? '' : ' p'}" data-a="lvOpen" data-p="${esc(r.l.id)}|${r.d.m}">${r.d.done ? 'Edit' : 'Record'}</button></td></tr>`).join('') || `<tr><td colspan="6">${empty(rows.length ? 'Nothing due in this view.' : 'No learners have left yet.')}</td></tr>`}

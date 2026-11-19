@@ -35,7 +35,7 @@ const meName = () => (typeof CU !== 'undefined' && CU) ? ((CU.firstName || '') +
 /* ═════════════ data store ═════════════ */
 const COLS = ['learners', 'classes', 'att', 'scores', 'checks', 'subs', 'cases', 'hh', 'leaver', 'audit', 'access', 'cfg'];
 const mem = {}; COLS.forEach(c => { mem[c] = new Map(); });
-let idb = null, ready = false, ver = 0, memoryOnly = false;
+let idb = null, ready = false, ver = 0, memoryOnly = false, syncingIn = false;
 const readyCbs = [];
 const onReady = f => ready ? f() : readyCbs.push(f);
 function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open('s2s_learners', 1); r.onupgradeneeded = () => { r.result.createObjectStore('d', { keyPath: 'k' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -49,10 +49,13 @@ async function loadAll() {
 }
 function idbWrite(rec) { if (!idb) return; try { idb.transaction('d', 'readwrite').objectStore('d').put(rec); } catch (e) { } }
 function put(col, id, doc) {
+  if (access().level === 'viewer' && col !== 'audit') { try { toast('View only. You cannot change records.', 'ti-eye'); } catch (e) { } return doc; }
+  if (col === 'scores' && !access().scores && !syncingIn) { try { toast('Score entry: Head teacher or Education Manager only.', 'ti-lock'); } catch (e) { } return doc; }
+  if (col === 'access' && !access().super && !syncingIn) { try { toast('Only the Super Admin gives access.', 'ti-lock'); } catch (e) { } return doc; }
   const rec = { k: col + '|' + id, c: col, id: id, doc: doc, u: new Date().toISOString(), by: me(), dirty: 1, del: 0 };
   mem[col].set(id, rec); idbWrite(rec); ver++; schedulePush(); return doc;
 }
-function remove(col, id) { const r = mem[col].get(id); if (!r) return; r.del = 1; r.dirty = 1; r.u = new Date().toISOString(); r.by = me(); idbWrite(r); ver++; schedulePush(); }
+function remove(col, id) { const r = mem[col].get(id); if (!r) return; if (access().level === 'viewer') return; r.del = 1; r.dirty = 1; r.u = new Date().toISOString(); r.by = me(); idbWrite(r); ver++; schedulePush(); }
 const get = (col, id) => { const r = mem[col].get(id); return r && !r.del ? r.doc : null; };
 const list = col => { const o = []; mem[col].forEach(r => { if (!r.del) o.push(r.doc); }); return o; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -69,7 +72,7 @@ async function pushDirty() {
     const part = dirty.slice(i, i + 150), snap = part.map(r => r.u);
     const q = await SB.from('learner_docs').upsert(part.map(mk), { onConflict: 'col,id' });
     if (!q.error) { part.forEach((r, j) => clean(r, snap[j])); continue; }
-    if (/relation .* does not exist|learner_docs/i.test(q.error.message || '') && !/policy|permission/i.test(q.error.message || '')) { lastErr = 'Cloud table missing. Run supabase/13_v614_learner_records.sql.'; throw q.error; }
+    if (/relation .* does not exist|learner_docs/i.test(q.error.message || '') && !/policy|permission/i.test(q.error.message || '')) { lastErr = 'Cloud table missing. Run file 13.'; throw q.error; }
     for (let j = 0; j < part.length; j++) {               // one bad row must not block the others
       const r = part[j], one = await SB.from('learner_docs').upsert([mk(r)], { onConflict: 'col,id' });
       if (!one.error) clean(r, snap[j]);
@@ -147,7 +150,7 @@ function defCalendar() {
 }
 function CFG() {
   const c = get('cfg', 'main') || {};
-  return Object.assign({ bands: DEF_BANDS, subjects: {}, passMark: 40, caMax: 40, examMax: 60, traceDays: 5, calendar: defCalendar(), procApproved: null }, c);
+  return Object.assign({ bands: DEF_BANDS, subjects: {}, passMark: 40, caEach: 10, examMax: 60, traceDays: 5, calendar: defCalendar(), procApproved: null }, c);
 }
 const saveCfg = patch => put('cfg', 'main', Object.assign({}, get('cfg', 'main') || {}, patch));
 const subjectsFor = lv => { const s = CFG().subjects[lv]; return (s && s.length) ? s : defSubjects(lv); };
@@ -181,26 +184,33 @@ function newLearnerId(year) {
 const idValid = id => { const m = /^S2S-(\d\d)-([0-9A-HJKMNP-TV-Z]{6})([0-9A-HJKMNP-TV-Z])$/.exec(String(id || '')); return !!m && chk(m[2]) === m[3]; };
 
 /* ═════════════ access control ═════════════
-   admin   : HR, Executive Director, Super Admin / Admin, or anyone added as "Records admin"
-   teacher : added under Setup > Teachers and classes, sees only their classes            */
+   Only the Super Admin can give access (Setup > Access). Roles:
+   admin   : all classes, manages learners
+   head    : Head teacher, all classes, enters scores
+   edu     : Education and Innovation Manager, all classes, enters scores
+   viewer  : all classes, view only
+   teacher : own classes, takes attendance                                          */
 let accCache = { ver: -1, key: '', v: null };
 function access() {
   const u = (typeof CU !== 'undefined') ? CU : null;
   const key = ver + '|' + (u ? u.email : '');
   if (accCache.key === key) return accCache.v;
-  let v = { level: null, classes: [] };
+  let v = { level: null, classes: [], role: '', super: false, scores: false };
   if (u) {
     const a = get('access', lc(u.email));
-    const exec = (typeof isExec === 'function') ? isExec(u) : /executive\s*director/i.test(u.role || '');
-    const hr = Array.isArray(u.access) && u.access.indexOf('hr') >= 0;
-    const ed = Array.isArray(u.access) && u.access.indexOf('ed') >= 0;
-    if (u.type === 'superadmin' || u.type === 'admin' || hr || ed || exec || (a && a.role === 'admin')) v = { level: 'admin', classes: [] };
-    else if (a && a.role === 'teacher') v = { level: 'teacher', classes: a.classes || [] };
+    if (u.type === 'superadmin') v = { level: 'admin', classes: [], role: 'super', super: true, scores: true };
+    else if (a && (a.role === 'admin' || a.role === 'head' || a.role === 'edu')) v = { level: 'admin', classes: [], role: a.role, super: false, scores: a.role === 'head' || a.role === 'edu' };
+    else if (a && a.role === 'viewer') v = { level: 'viewer', classes: [], role: 'viewer', super: false, scores: false };
+    else if (a && a.role === 'teacher') v = { level: 'teacher', classes: a.classes || [], role: 'teacher', super: false, scores: false };
   }
   accCache = { ver: ver, key: key, v: v }; return v;
 }
+const isSuper = () => access().super;
+const canScores = () => access().scores;
 const isAdmin = () => access().level === 'admin';
-const canClass = id => { const a = access(); return a.level === 'admin' || (a.level === 'teacher' && a.classes.indexOf(id) >= 0); };
+const seesAll = () => { const l = access().level; return l === 'admin' || l === 'viewer'; };
+const ROLE_NAMES = { admin: 'Records administrator', head: 'Head teacher', edu: 'Education and Innovation Manager', viewer: 'View only', teacher: 'Teacher' };
+const canClass = id => { const a = access(); return a.level === 'admin' || a.level === 'viewer' || (a.level === 'teacher' && a.classes.indexOf(id) >= 0); };
 const classes = () => list('classes').filter(c => !c.archived).sort((a, b) => lvIdx(a.level) - lvIdx(b.level) || String(a.name).localeCompare(b.name));
 const myClasses = () => classes().filter(c => canClass(c.id));
 const cls = id => get('classes', id);
@@ -219,7 +229,7 @@ const allLearners = () => list('learners');
 const learner = id => get('learners', id);
 const isActive = l => l.status === 'Active';
 const rosterOf = classId => allLearners().filter(l => l.classId === classId && isActive(l)).sort((a, b) => nameKey(a).localeCompare(nameKey(b)));
-const visibleLearners = () => { const a = access(); if (a.level === 'admin') return allLearners(); if (a.level === 'teacher') return allLearners().filter(l => a.classes.indexOf(l.classId) >= 0 || (!isActive(l) && l.lastClassId && a.classes.indexOf(l.lastClassId) >= 0)); return []; };
+const visibleLearners = () => { const a = access(); if (a.level === 'admin' || a.level === 'viewer') return allLearners(); if (a.level === 'teacher') return allLearners().filter(l => a.classes.indexOf(l.classId) >= 0 || (!isActive(l) && l.lastClassId && a.classes.indexOf(l.lastClassId) >= 0)); return []; };
 function logEvent(l, type, detail) { l.history = (l.history || []).concat([{ t: new Date().toISOString(), d: today(), type: type, detail: detail || '', by: meName() }]); }
 function saveLearner(l, auditAction) { l.updatedAt = new Date().toISOString(); l.updatedBy = me(); put('learners', l.id, l); if (auditAction) audit(auditAction, l.id, fullName(l)); return l; }
 
@@ -269,8 +279,13 @@ const classAttStats = (classId, from, to) => {
 };
 
 /* ═════════════ scores and grading ═════════════ */
-const scId = (session, term, id) => session + '|' + term + '|' + id;
-const scoreRec = (session, term, id) => get('scores', scId(session, term, id));
+/* a score record = one learner, one session, term and period (M mid-term, E end of term).
+   s[subject] = [CA1, CA2, CA3, CA4, Exam]. CA is 4 x caEach (default 10), exam is examMax (default 60). */
+const PERIODS = { M: 'Mid-term', E: 'End of term' };
+const COMPS = ['CA1', 'CA2', 'CA3', 'CA4', 'Exam'];
+const compMax = i => i < 4 ? CFG().caEach : CFG().examMax;
+const scId = (session, term, per, id) => session + '|' + term + '|' + per + '|' + id;
+const scoreRec = (session, term, per, id) => get('scores', scId(session, term, per, id));
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(v); return isFinite(n) ? n : null; };
 const r1 = n => Math.round(n * 10) / 10;
 function bandFor(avg) {
@@ -282,19 +297,20 @@ function calcRec(rec, subjects) {
   const subs = {}; let sum = 0, n = 0;
   (subjects || Object.keys(rec.s || {})).forEach(sub => {
     const v = rec.s && rec.s[sub]; if (!v) return;
-    const ca = num(v[0]), ex = num(v[1]);
-    if (ca == null && ex == null) return;
-    const tot = (ca || 0) + (ex || 0);
-    subs[sub] = { ca: ca, ex: ex, tot: tot, band: bandFor(tot) };
-    sum += tot; n++;
+    let raw = 0, max = 0, any = false;
+    for (let i = 0; i < 5; i++) { const x = num(v[i]); if (x != null) { raw += x; max += compMax(i); any = true; } }
+    if (!any) return;
+    const pct = max ? r1(raw / max * 100) : 0;           // mid-term (CA only) is scored out of what has been marked
+    subs[sub] = { c: v.slice(0, 5), raw: raw, max: max, tot: r1(raw), pct: pct, band: bandFor(pct) };
+    sum += pct; n++;
   });
   const avg = n ? r1(sum / n) : null;
   return { subs: subs, n: n, total: sum, avg: avg, band: bandFor(avg) };
 }
-function classBroadsheet(classId, session, term) {
+function classBroadsheet(classId, session, term, per) {
   const c = cls(classId); const subjects = subjectsFor(c ? c.level : 'P1');
   const rows = rosterOf(classId).map(l => {
-    const rec = scoreRec(session, term, l.id) || { s: {} };
+    const rec = scoreRec(session, term, per || 'E', l.id) || { s: {} };
     return { l: l, rec: rec, calc: calcRec(rec, subjects) };
   });
   const sorted = rows.filter(r => r.calc.avg != null).sort((a, b) => b.calc.avg - a.calc.avg);
@@ -302,18 +318,19 @@ function classBroadsheet(classId, session, term) {
   return { subjects: subjects, rows: rows, ranked: sorted.length };
 }
 const ordinal = n => { if (n == null) return '-'; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
-const termKey = (session, term) => session + '#' + term;
+const termKey = (session, term, per) => session + '#' + term + '#' + (per === 'M' ? 1 : 2);
+const periodLabel = (term, per) => 'T' + term + ' ' + (per === 'M' ? 'mid' : 'end');
 /* every score record a learner has, oldest first */
 function learnerTerms(id) {
   const o = [];
   list('scores').forEach(r => { if (r.learnerId === id) o.push(r); });
-  return o.sort((a, b) => termKey(a.session, a.term) < termKey(b.session, b.term) ? -1 : 1);
+  return o.sort((a, b) => termKey(a.session, a.term, a.per) < termKey(b.session, b.term, b.per) ? -1 : 1);
 }
 function prevSession(s) { const a = s.split('/'); return (+a[0] - 1) + '/' + (+a[1] - 1); }
-function baselineFor(id, session, term, mode) {
-  const all = learnerTerms(id), cur = termKey(session, term);
-  if (mode === 'lastyear') return all.find(r => r.session === prevSession(session) && r.term === term) || null;
-  const before = all.filter(r => termKey(r.session, r.term) < cur);
+function baselineFor(id, session, term, per, mode) {
+  const all = learnerTerms(id), cur = termKey(session, term, per);
+  if (mode === 'lastyear') return all.find(r => r.session === prevSession(session) && r.term === term && r.per === per) || null;
+  const before = all.filter(r => termKey(r.session, r.term, r.per) < cur);
   return before.length ? before[before.length - 1] : null;
 }
 
@@ -332,12 +349,12 @@ function leaverDue(l) {
 
 /* ═════════════ the 30-day tracing protocol ═════════════ */
 const TRACE_STEPS = [
-  { n: 1, day: 2, t: 'Phone the parent or guardian', d: 'Call every number on the record. Note who answered, what was said and when the learner will return.' },
-  { n: 2, day: 5, t: 'Second call and alternative contact', d: 'Call again at a different time and message the alternative contact (relative, neighbour, community leader).' },
-  { n: 3, day: 7, t: 'Home visit', d: 'Two staff or volunteers visit the home together. Record who was met and what they said. Safeguarding concerns go to the Safeguarding Lead the same day.' },
-  { n: 4, day: 14, t: 'Community and school enquiries', d: 'Ask neighbours, the community leader and nearby schools. Check whether the learner has moved or transferred.' },
-  { n: 5, day: 21, t: 'Escalate to the Education Manager', d: 'Send a written report to the Education Manager and the Safeguarding Focal Person. Decide on any further action.' },
-  { n: 6, day: 30, t: 'Decision at day 30', d: 'Record the outcome: located (returned, transferred or withdrawn) or unaccounted for. Unaccounted learners are reported to the Executive Director.' }
+  { n: 1, day: 2, t: 'Phone the parent or guardian', d: 'Call every number on file. Note who answered and what they said.' },
+  { n: 2, day: 5, t: 'Second call and alternative contact', d: 'Call again at another time. Try the alternative contact.' },
+  { n: 3, day: 7, t: 'Home visit', d: 'Two people visit together. Note who you met. Safeguarding concerns go to the Safeguarding Lead the same day.' },
+  { n: 4, day: 14, t: 'Community and school enquiries', d: 'Ask neighbours, the community leader and nearby schools. Check for a move or transfer.' },
+  { n: 5, day: 21, t: 'Escalate to the Education Manager', d: 'Report in writing to the Education Manager and Safeguarding Focal Person.' },
+  { n: 6, day: 30, t: 'Decision at day 30', d: 'Record the outcome: located, or unaccounted for. Report unaccounted learners to the ED.' }
 ];
 const caseId = (learnerId, start) => 'TC-' + learnerId + '-' + start;
 const openCases = () => list('cases').filter(c => c.status === 'Open');

@@ -36,7 +36,7 @@ function printLandscape(title, sub, body, note, sig) {
   CF.printFrame('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc('S2S - ' + title) + '</title><style>' + CF.PRINT_CSS + PAY.css + LRP_CSS + css + '</style></head><body>' +
     `<div class="cf-sh"><img class="cf-ab cf-bg" alt="" src="${src[0]}" style="left:0;top:0;width:100%;height:100%;object-fit:cover"><img class="cf-ab" alt="" src="${src[1]}" style="left:10pt;top:8pt;width:78pt;height:37.4pt"><img class="cf-ab" alt="" src="${src[2]}" style="left:22pt;top:555pt;width:114pt;height:27.4pt"><div class="cf-flow">${head}${body}${note ? `<div class="lrp-note">${esc(note)}</div>` : ''}${sig ? `<div class="lrp-sig">${sig.map(s => `<div>${esc(s)}</div>`).join('')}</div>` : ''}</div></div><scr` + 'ipt>(' + paginate + ')();</scr' + 'ipt></body></html>');
 }
-LR.printPortrait = printPortrait; LR.printLandscape = printLandscape;
+LR.printPortrait = printPortrait; LR.printLandscape = printLandscape; LR.ptable = ptable;
 
 /* ═════════════ daily register ═════════════ */
 S.att = null;
@@ -67,7 +67,7 @@ function dailyHTML() {
   if (!S.classId) return noClass();
   if (!S.att || S.att.classId !== S.classId || S.att.date !== S.date) loadAtt();
   const a = S.att, sd = isSchoolDay(a.date), c = cls(S.classId);
-  return `<div class="card"><div class="ch"><div><div class="ct">Daily register</div><div class="cs">Take the register for every learner in your class, every school day.</div></div></div>
+  return `<div class="card"><div class="ch"><div><div class="ct">Daily register</div><div class="cs">One register per class, every school day.</div></div></div>
   <div class="lr-bar">${classSelect('', S.classId, 'attClass')}
     <button class="btn sm" data-a="attStep" data-p="-1" title="Previous school day"><i class="ti ti-chevron-left"></i></button>
     <input type="date" class="lr-in" value="${a.date}" min="${minDate()}" max="${today()}" data-c="attDate">
@@ -75,7 +75,7 @@ function dailyHTML() {
     <span style="font-size:12px;font-weight:600;color:var(--nv)">${new Date(U(a.date)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</span></div>
   ${!sd ? `<div class="lr-note" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;margin-bottom:8px;color:#92400e">${dow(a.date) > 4 ? 'This is a weekend.' : isHoliday(a.date) ? 'This date is marked as a holiday.' : 'This date is outside the term dates set in Setup.'} You can still save a register if school was open.</div>` : ''}
   ${a.existing ? `<div class="lr-note" style="margin-bottom:8px">Register already saved${a.at ? ' at ' + esc(a.at.slice(11, 16)) : ''}${a.by ? ' by ' + esc(a.by) : ''}. You can correct it and save again.</div>` : ''}
-  ${!a.ids.length ? empty('No active learners in this class. Enrol learners first.') : `
+  ${!a.ids.length ? empty('No learners in this class.') : `
   <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><button class="btn sm" data-a="markAll"><i class="ti ti-checks"></i>Everyone present</button><span id="att-sum">${attSummaryHTML()}</span></div>
   <div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Learner</th><th>P present · L late · A absent · E excused</th><th>Reason</th></tr></thead><tbody>${a.ids.map(attRow).join('')}</tbody></table></div>
   <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap;align-items:center"><span class="lr-note" id="att-saved"></span><button class="btn p" data-a="attSave"><i class="ti ti-device-floppy"></i>Save register</button></div>`}</div>
@@ -83,7 +83,7 @@ function dailyHTML() {
 }
 function recentRegs() {
   const days = schoolDays(addDays(today(), -21), today()).slice(-10).reverse();
-  return `<div class="card"><div class="ch"><div class="ct">Last school days</div><div class="cs">Green means the register was taken. Click a day to open it.</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${days.map(d => { const x = attDoc(S.classId, d); const st = x ? classAttStats(S.classId, d, d) : null; return `<button class="btn sm" data-a="attDay" data-p="${d}" style="${x ? 'background:#dcfce7;border-color:#86efac' : 'background:#fee2e2;border-color:#fca5a5'}">${shortD(d)}${st && st.pct != null ? ' · ' + st.pct + '%' : ' · none'}</button>`; }).join('') || '<span class="lr-note">No school days yet in the calendar.</span>'}</div></div>`;
+  return `<div class="card"><div class="ch"><div class="ct">Last school days</div><div class="cs">Green = taken. Click a day to open.</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${days.map(d => { const x = attDoc(S.classId, d); const st = x ? classAttStats(S.classId, d, d) : null; return `<button class="btn sm" data-a="attDay" data-p="${d}" style="${x ? 'background:#dcfce7;border-color:#86efac' : 'background:#fee2e2;border-color:#fca5a5'}">${shortD(d)}${st && st.pct != null ? ' · ' + st.pct + '%' : ' · none'}</button>`; }).join('') || '<span class="lr-note">No school days yet in the calendar.</span>'}</div></div>`;
 }
 X.attClass = (p, el) => { S.classId = el.value; S.att = null; render(); };
 X.attDate = (p, el) => { if (!el.value || el.value > today()) return bad('Choose a date that is not in the future'); S.date = el.value; S.att = null; render(); };
@@ -130,7 +130,7 @@ function weeklyHTML() {
   if (!S.classId) return noClass();
   const wk = weekStart(), d = weekData(S.classId, wk), sub = getSub('wk', wk, S.classId), c = cls(S.classId);
   const canSubmit = !sub || sub.status === 'Returned';
-  return `<div class="card"><div class="ch"><div><div class="ct">Weekly attendance return</div><div class="cs">Check the week, then submit it. The records administrator accepts it or sends it back.</div></div></div>
+  return `<div class="card"><div class="ch"><div><div class="ct">Weekly attendance return</div><div class="cs">Check the week, then submit.</div></div></div>
    <div class="lr-bar">${classSelect('', S.classId, 'attClass')}<button class="btn sm" data-a="wkStep" data-p="-7"><i class="ti ti-chevron-left"></i></button>
    <input type="date" class="lr-in" value="${wk}" data-c="wkDate" title="Any date in the week"><button class="btn sm" data-a="wkStep" data-p="7"><i class="ti ti-chevron-right"></i></button>
    <strong style="font-size:12px">${nice(wk)} to ${nice(addDays(wk, 4))}</strong> ${wkBadge(sub)}</div>
@@ -165,7 +165,7 @@ X.wkPrint = () => {
   const rows = d.rows.map((r, i) => [i + 1, esc(fullName(r.l))].concat(r.codes.map(x => x == null ? '-' : x), [r.P + r.L, r.A, r.E, r.pct == null ? '-' : r.pct + '%']));
   printPortrait('WEEKLY ATTENDANCE RETURN: ' + shortD(wk).toUpperCase() + ' TO ' + nice(addDays(wk, 4)).toUpperCase(), (c ? c.name : '').toUpperCase(),
     ptable([20, 150, 36, 36, 36, 36, 36, 40, 36, 36, 50].map((w, i) => w), ['S/N', 'LEARNER', '~MON', '~TUE', '~WED', '~THU', '~FRI', '~PRESENT', '~ABSENT', '~EXCUSED', '~%'], rows),
-    'P present, L late (counts as present), A absent, E excused. ' + d.taken.length + ' of ' + d.sch.length + ' school days recorded. ' + (sub ? 'Status: ' + sub.status + '. ' : '') + (teachersOf(S.classId).length ? 'Class teacher: ' + teachersOf(S.classId).join(', ') + '.' : ''), ['Class teacher', 'Records administrator']);
+    'P present, L late, A absent, E excused. ' + d.taken.length + ' of ' + d.sch.length + ' school days recorded. ' + (sub ? 'Status: ' + sub.status + '. ' : '') + (teachersOf(S.classId).length ? 'Class teacher: ' + teachersOf(S.classId).join(', ') + '.' : ''), ['Class teacher', 'Records administrator']);
 };
 
 /* ═════════════ all classes: weekly returns board (administrator) ═════════════ */
@@ -176,7 +176,7 @@ function boardHTML() {
     return `<tr><td><strong>${esc(c.name)}</strong><div class="lr-note">${esc(teachersOf(c.id).join(', ') || 'no teacher assigned')}</div></td><td>${n}</td><td>${d.taken.length}/${d.sch.length}</td><td style="min-width:100px">${d.stats.pct == null ? '-' : d.stats.pct + '%'}${pbar(d.stats.pct)}</td><td>${wkBadge(sub)}${sub && sub.note ? '<div class="lr-note">' + esc(sub.note) + '</div>' : ''}</td>
     <td style="white-space:nowrap"><button class="btn sm" data-a="boardOpen" data-p="${c.id}">Open</button>${sub && sub.status === 'Submitted' ? ` <button class="btn sm p" data-a="boardAccept" data-p="${c.id}">Accept</button>` : ''}</td></tr>`;
   }).join('');
-  return `<div class="card"><div class="ch"><div><div class="ct">Weekly returns: all classes</div><div class="cs">Which classes have taken their registers and submitted their weekly return.</div></div></div>
+  return `<div class="card"><div class="ch"><div><div class="ct">Weekly returns: all classes</div><div class="cs">Registers and returns by class.</div></div></div>
   <div class="lr-bar"><button class="btn sm" data-a="wkStep" data-p="-7"><i class="ti ti-chevron-left"></i></button><input type="date" class="lr-in" value="${wk}" data-c="wkDate"><button class="btn sm" data-a="wkStep" data-p="7"><i class="ti ti-chevron-right"></i></button><strong style="font-size:12px">${nice(wk)} to ${nice(addDays(wk, 4))}</strong>
   <button class="btn sm" data-a="boardPrint" style="margin-left:auto"><i class="ti ti-printer"></i>Print</button></div>
   <div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Class</th><th>Learners</th><th>Registers taken</th><th>Attendance</th><th>Return</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6">${empty('No classes yet.')}</td></tr>`}</tbody></table></div></div>`;

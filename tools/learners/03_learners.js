@@ -3,52 +3,51 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 /* the one data dictionary: forms, import and the Data and privacy page all follow it */
 const DICT = [
-  { k: 'id', l: 'Learner ID', def: 'Unique identifier created once at enrolment (S2S-YY-XXXXXC). The last character is a check character so a mistyped ID is caught. It never changes, is never reused and holds no personal information.', t: 'Text', req: 'System', v: 'S2S-26-K7M3QXA', s: 0 },
-  { k: 'first', l: 'First name', def: 'Learner\'s first (given) name as on the birth certificate or school record.', t: 'Text', req: 'Yes', v: '', s: 0 },
-  { k: 'middle', l: 'Middle name', def: 'Other given names, if any.', t: 'Text', req: 'No', v: '', s: 0 },
+  { k: 'id', l: 'Learner ID', def: 'Permanent unique ID (S2S-YY-XXXXXXC). Never changes or repeats. The last character is a check character.', t: 'Text', req: 'System', v: 'S2S-26-K7M3QXA', s: 0 },
+  { k: 'first', l: 'First name', def: 'Given name.', t: 'Text', req: 'Yes', v: '', s: 0 },
+  { k: 'middle', l: 'Middle name', def: 'Other given names.', t: 'Text', req: 'No', v: '', s: 0 },
   { k: 'last', l: 'Surname', def: 'Family name.', t: 'Text', req: 'Yes', v: '', s: 0 },
-  { k: 'sex', l: 'Sex', def: 'Sex recorded for reporting and safeguarding.', t: 'List', req: 'Yes', v: 'Female, Male', s: 0 },
-  { k: 'dob', l: 'Date of birth', def: 'Date of birth. Used to work out age and check the learner is in an age-appropriate class.', t: 'Date (YYYY-MM-DD)', req: 'Yes', v: 'Not in the future; age 2 to 25', s: 1 },
-  { k: 'dobEst', l: 'Date of birth is an estimate', def: 'Ticked when no birth record exists and the date was estimated.', t: 'Yes/No', req: 'No', v: 'Yes, No', s: 0 },
-  { k: 'birthCert', l: 'Birth certificate', def: 'Whether the learner has a birth certificate. Only the status is kept, never a scan or number.', t: 'List', req: 'No', v: 'Yes, No, In process', s: 1 },
-  { k: 'enrolDate', l: 'Enrolment date', def: 'Date the learner first joined a Slum2School class.', t: 'Date', req: 'Yes', v: '', s: 0 },
-  { k: 'entryLevel', l: 'Entry class', def: 'Class level when first enrolled. Never edited after enrolment.', t: 'List', req: 'System', v: 'Early Class, Primary 1-6, JSS 1-3, SSS 1-3', s: 0 },
-  { k: 'classId', l: 'Current class', def: 'The class the learner is in now. Changes at promotion, repeat or transfer between classes. Every change is kept in the history.', t: 'List', req: 'Yes', v: 'Classes set up by HR', s: 0 },
+  { k: 'sex', l: 'Sex', def: 'Sex, for reporting and safeguarding.', t: 'List', req: 'Yes', v: 'Female, Male', s: 0 },
+  { k: 'dob', l: 'Date of birth', def: 'Gives the age. Checked against the class.', t: 'Date', req: 'Yes', v: 'Not in the future; age 2 to 25', s: 1 },
+  { k: 'dobEst', l: 'Date of birth is an estimate', def: 'Ticked when no birth record exists.', t: 'Yes/No', req: 'No', v: 'Yes, No', s: 0 },
+  { k: 'birthCert', l: 'Birth certificate', def: 'Status only. No scan or number is kept.', t: 'List', req: 'No', v: 'Yes, No, In process', s: 1 },
+  { k: 'enrolDate', l: 'Enrolment date', def: 'First day in a Slum2School class.', t: 'Date', req: 'Yes', v: '', s: 0 },
+  { k: 'entryLevel', l: 'Entry class', def: 'Level at enrolment. Fixed.', t: 'List', req: 'System', v: 'Early Class, Primary 1-6, JSS 1-3, SSS 1-3', s: 0 },
+  { k: 'classId', l: 'Current class', def: 'Class now. Every change is logged.', t: 'List', req: 'Yes', v: 'Classes set in Setup', s: 0 },
   { k: 'status', l: 'Status', def: 'Where the learner is in the life cycle.', t: 'List', req: 'System', v: 'Active, Graduated, Transferred out, Withdrawn, Deceased, Unaccounted For', s: 0 },
-  { k: 'statusDate', l: 'Status date', def: 'Date the status last changed.', t: 'Date', req: 'System', v: '', s: 0 },
-  { k: 'site', l: 'Community / learning centre', def: 'Community or centre where the learner attends (for example Makoko, Epe).', t: 'Text', req: 'No', v: '', s: 0 },
-  { k: 'guardian', l: 'Parent or guardian', def: 'Name of the adult responsible for the learner.', t: 'Text', req: 'Yes', v: '', s: 1 },
-  { k: 'guardianRel', l: 'Relationship', def: 'Guardian\'s relationship to the learner (mother, father, aunt, grandparent, other).', t: 'Text', req: 'No', v: '', s: 1 },
-  { k: 'phone', l: 'Guardian phone', def: 'Main phone number used for attendance follow-up and tracing.', t: 'Phone', req: 'Yes', v: '', s: 1 },
-  { k: 'phone2', l: 'Alternative contact', def: 'Second number (relative, neighbour or community leader) used when the guardian cannot be reached.', t: 'Phone', req: 'No', v: '', s: 1 },
-  { k: 'address', l: 'Home address', def: 'Where the household lives, detailed enough for a home visit.', t: 'Text', req: 'Yes', v: '', s: 1 },
+  { k: 'statusDate', l: 'Status date', def: 'When the status last changed.', t: 'Date', req: 'System', v: '', s: 0 },
+  { k: 'site', l: 'Community / centre', def: 'Where the learner attends.', t: 'Text', req: 'No', v: '', s: 0 },
+  { k: 'guardian', l: 'Parent or guardian', def: 'Adult responsible for the learner.', t: 'Text', req: 'Yes', v: '', s: 1 },
+  { k: 'guardianRel', l: 'Relationship', def: 'Guardian\'s relationship to the learner.', t: 'Text', req: 'No', v: '', s: 1 },
+  { k: 'phone', l: 'Guardian phone', def: 'Main number for follow-up and tracing.', t: 'Phone', req: 'Yes', v: '', s: 1 },
+  { k: 'phone2', l: 'Alternative contact', def: 'Back-up number (relative, neighbour).', t: 'Phone', req: 'No', v: '', s: 1 },
+  { k: 'address', l: 'Home address', def: 'Enough detail for a home visit.', t: 'Text', req: 'Yes', v: '', s: 1 },
   { k: 'lga', l: 'LGA / area', def: 'Local government area or neighbourhood.', t: 'Text', req: 'No', v: '', s: 0 },
-  { k: 'household', l: 'People in the household', def: 'Number of people living in the household. Updated each year.', t: 'Number', req: 'No', v: '1 to 30', s: 1 },
-  { k: 'orphan', l: 'Orphan status', def: 'Whether the learner has lost one or both parents. Used to target support.', t: 'List', req: 'No', v: 'None, One parent, Both parents, Not known', s: 1 },
-  { k: 'support', l: 'Learning or health support need', def: 'Short note on any disability, health condition or learning need the teacher must know. Sensitive: keep it brief and factual.', t: 'Text', req: 'No', v: '', s: 1 },
-  { k: 'consent', l: 'Guardian consent recorded', def: 'The parent or guardian agreed to the learner\'s data being kept by Slum2School for education and safeguarding. A record cannot be saved without it.', t: 'Yes/No', req: 'Yes', v: 'Yes', s: 0 },
-  { k: 'consentDate', l: 'Consent date', def: 'Date the guardian gave consent.', t: 'Date', req: 'Yes', v: '', s: 0 },
-  { k: 'photoConsent', l: 'Photo and story consent', def: 'Whether the guardian (and the learner) agreed to photos, film or stories. Default No.', t: 'Yes/No', req: 'No', v: 'Yes, No', s: 0 },
-  { k: 'exitDate', l: 'Exit date', def: 'Date the learner left the programme.', t: 'Date', req: 'On exit', v: '', s: 0 },
+  { k: 'household', l: 'People in household', def: 'Updated every year.', t: 'Number', req: 'No', v: '1 to 30', s: 1 },
+  { k: 'orphan', l: 'Orphan status', def: 'Parents lost. Used to target support.', t: 'List', req: 'No', v: 'None, One parent, Both parents, Not known', s: 1 },
+  { k: 'support', l: 'Learning or health need', def: 'Brief factual note for the teacher.', t: 'Text', req: 'No', v: '', s: 1 },
+  { k: 'consent', l: 'Guardian consent', def: 'Guardian agreed to the record being kept. Required to save.', t: 'Yes/No', req: 'Yes', v: 'Yes', s: 0 },
+  { k: 'consentDate', l: 'Consent date', def: 'Date of consent.', t: 'Date', req: 'Yes', v: '', s: 0 },
+  { k: 'photoConsent', l: 'Photo and story consent', def: 'Photos, film and stories allowed. Default No.', t: 'Yes/No', req: 'No', v: 'Yes, No', s: 0 },
+  { k: 'exitDate', l: 'Exit date', def: 'Date the learner left.', t: 'Date', req: 'On exit', v: '', s: 0 },
   { k: 'exitType', l: 'Exit type', def: 'How the learner left.', t: 'List', req: 'On exit', v: 'Graduated, Transferred out, Withdrawn, Deceased', s: 0 },
-  { k: 'exitReason', l: 'Reason for leaving', def: 'Short reason (relocation, school fees, work, completed SSS 3, other).', t: 'Text', req: 'On exit', v: '', s: 0 },
-  { k: 'destination', l: 'Where they went', def: 'Next school, training or work, if known. Updated at the 6 and 12 month follow-ups.', t: 'Text', req: 'No', v: '', s: 0 },
-  { k: 'history', l: 'History', def: 'Automatic log of every enrolment, class change, status change and exit, with date and who recorded it.', t: 'Log', req: 'System', v: '', s: 0 },
-  { k: 'createdAt', l: 'Created at / by', def: 'When the record was created and by whom.', t: 'Date-time', req: 'System', v: '', s: 0 },
-  { k: 'updatedAt', l: 'Last updated at / by', def: 'When the record last changed and by whom.', t: 'Date-time', req: 'System', v: '', s: 0 }
+  { k: 'exitReason', l: 'Reason for leaving', def: 'Short reason.', t: 'Text', req: 'On exit', v: '', s: 0 },
+  { k: 'destination', l: 'Where they went', def: 'Next school, training or work. Updated at follow-ups.', t: 'Text', req: 'No', v: '', s: 0 },
+  { k: 'history', l: 'History', def: 'Automatic log of enrolment, moves and exit.', t: 'Log', req: 'System', v: '', s: 0 },
+  { k: 'createdAt', l: 'Created', def: 'When and by whom.', t: 'Date-time', req: 'System', v: '', s: 0 },
+  { k: 'updatedAt', l: 'Last updated', def: 'When and by whom.', t: 'Date-time', req: 'System', v: '', s: 0 }
 ];
 const OTHER_DICT = [
-  { k: 'Attendance', l: 'Daily attendance', def: 'One register per class per school day. Each learner is Present (P), Late (L), Absent (A) or Excused (E, a reason is known). Late counts as present.', t: 'Per class per day', req: 'Daily', v: 'P, L, A, E', s: 0 },
-  { k: 'Scores', l: 'Subject scores', def: 'Per learner, per subject, per term: continuous assessment (default out of 40) plus exam (default out of 60) = total out of 100. A blank means the subject was not taken.', t: 'Number', req: 'Each term', v: '0 to the maximum', s: 0 },
-  { k: 'Grade and level', l: 'Grade and academic level', def: 'Worked out from the total score using the grading bands set by HR (default A 75+, B 65, C 55, D 45, E 40, F below 40) and an academic level name for the overall average.', t: 'Calculated', req: 'System', v: '', s: 0 },
-  { k: 'Weekly return', l: 'Weekly attendance return', def: 'Each class teacher submits the week\'s attendance summary; the records administrator accepts it or returns it for correction.', t: 'Per class per week', req: 'Weekly', v: 'Submitted, Accepted, Returned', s: 0 },
-  { k: 'Monthly verification', l: 'Monthly learner verification', def: 'Each month the class teacher confirms every learner is still enrolled and attending.', t: 'Per learner per month', req: 'Monthly', v: 'Verified attending, Not attending, Cannot confirm', s: 0 },
-  { k: 'Roll call', l: 'Termly roll call', def: 'Once a term every learner is physically or virtually seen and recorded.', t: 'Per learner per term', req: 'Termly', v: 'Seen, Not seen', s: 0 },
-  { k: 'Household update', l: 'Annual household update', def: 'Each year the guardian and contact details, address and household facts are confirmed with the family.', t: 'Per learner per session', req: 'Yearly', v: '', s: 1 },
-  { k: 'Leaver follow-up', l: 'Leaver follow-up', def: 'Six and twelve months after a learner leaves, the school contacts them or the family to record what they are doing now.', t: 'Per leaver, twice', req: '6 and 12 months', v: 'In school, Training or apprenticeship, Working, Not in school or work, Relocated, Unreachable, Deceased', s: 0 },
-  { k: 'Tracing case', l: 'Tracing case', def: 'Opened when a learner misses the set number of school days in a row (default 5) without a reason. Follows the 30-day tracing protocol and ends as Located or Unaccounted For.', t: 'Per learner', req: 'When triggered', v: 'Open, Located, Unaccounted', s: 0 }
+  { k: 'Attendance', l: 'Daily attendance', def: 'One register per class per school day: Present, Late, Absent, Excused. Late counts as present.', t: 'Per class per day', req: 'Daily', v: 'P, L, A, E', s: 0 },
+  { k: 'Scores', l: 'Subject scores', def: 'Per learner, subject, term, and mid-term or end of term: CA1 to CA4 (10 each) and Exam (60).', t: 'Number', req: 'Each term', v: '0 to the maximum', s: 0 },
+  { k: 'Grade and level', l: 'Grade and academic level', def: 'From the score, using the grading bands in Setup. The average gives the overall level.', t: 'Calculated', req: 'System', v: '', s: 0 },
+  { k: 'Weekly return', l: 'Weekly attendance return', def: 'The teacher submits the week. An administrator accepts it or returns it.', t: 'Per class per week', req: 'Weekly', v: 'Submitted, Accepted, Returned', s: 0 },
+  { k: 'Monthly verification', l: 'Monthly verification', def: 'Teacher confirms each learner is still enrolled and attending.', t: 'Per learner per month', req: 'Monthly', v: 'Verified, Not attending, Cannot confirm', s: 0 },
+  { k: 'Roll call', l: 'Termly roll call', def: 'Every learner is seen once a term.', t: 'Per learner per term', req: 'Termly', v: 'Seen, Absent', s: 0 },
+  { k: 'Household update', l: 'Annual household update', def: 'Guardian, contacts, address and household confirmed with the family.', t: 'Per learner per session', req: 'Yearly', v: '', s: 1 },
+  { k: 'Leaver follow-up', l: 'Leaver follow-up', def: 'A call 6 and 12 months after exit.', t: 'Per leaver, twice', req: '6 and 12 months', v: 'In school, Training, Working, Not in school or work, Relocated, Unreachable, Deceased', s: 0 },
+  { k: 'Tracing case', l: 'Tracing case', def: 'Opens after 5 unexplained absences in a row. Follows the 30-day protocol.', t: 'Per learner', req: 'When triggered', v: 'Open, Located, Unaccounted', s: 0 }
 ];
-
 const lvFromClass = id => { const c = cls(id); return c ? c.level : ''; };
 const statusBadge = s => s === 'Active' ? '<span class="bdg bg">Active</span>' : s === 'Unaccounted For' ? '<span class="bdg br">Unaccounted</span>' : s === 'Graduated' ? '<span class="bdg bv">Graduated</span>' : '<span class="bdg bn">' + esc(s) + '</span>';
 S.limit = 120;
@@ -72,7 +71,7 @@ function regList() {
 }
 TAB.reg = function () {
   const cs = myClasses(), a = isAdmin();
-  return `<div class="card"><div class="ch"><div><div class="ct">Learner register</div><div class="cs">One record per learner from enrolment to exit. Open a learner to see the whole life cycle.</div></div>
+  return `<div class="card"><div class="ch"><div><div class="ct">Learner register</div><div class="cs">One record per learner, enrolment to exit.</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn p sm" data-a="add"><i class="ti ti-user-plus"></i>Enrol learner</button><button class="btn sm" data-a="importOpen"><i class="ti ti-clipboard-text"></i>Paste list</button>${a ? '<button class="btn sm" data-a="promoteOpen"><i class="ti ti-arrow-up-circle"></i>Year-end promotion</button><button class="btn sm" data-a="exportOpen"><i class="ti ti-download"></i>Export</button>' : ''}</div></div>
   <div class="lr-bar"><input data-i="search" placeholder="Search name, ID or guardian…" value="${esc(S.q)}" style="min-width:200px;flex:1">
     <select data-c="fClass"><option value="">All my classes</option>${cs.map(c => `<option value="${c.id}"${S.fClass === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -91,7 +90,7 @@ function learnerForm(l) {
   const isNew = !l, d = l || { sex: '', enrolDate: today(), consent: false, photoConsent: false, orphan: 'Not known', birthCert: 'No' };
   const cs = myClasses();
   return `<h3>${isNew ? 'Enrol a learner' : 'Edit ' + esc(fullName(l))}</h3>
-  ${isNew ? '<div class="lr-note" style="margin-bottom:8px">A unique Learner ID is created when you save. It never changes.</div>' : '<div class="lr-note" style="margin-bottom:8px">Learner ID <strong style="font-family:monospace">' + esc(l.id) + '</strong> cannot be changed.</div>'}
+  ${isNew ? '<div class="lr-note" style="margin-bottom:8px">The Learner ID is created on save and never changes.</div>' : '<div class="lr-note" style="margin-bottom:8px">Learner ID <strong style="font-family:monospace">' + esc(l.id) + '</strong> cannot be changed.</div>'}
   <div class="g3">${FI('f_first', 'First name *', d.first)}${FI('f_middle', 'Middle name', d.middle)}${FI('f_last', 'Surname *', d.last)}</div>
   <div class="g3">${FS('f_sex', 'Sex *', [['', 'Choose…'], ['Female', 'Female'], ['Male', 'Male']], d.sex)}${FI('f_dob', 'Date of birth *', d.dob, 'type="date"')}${FS('f_dobEst', 'Date of birth is', [['No', 'Exact'], ['Yes', 'An estimate']], d.dobEst ? 'Yes' : 'No')}</div>
   <div class="g3">${FS('f_class', 'Class *', [['', 'Choose…']].concat(cs.map(c => [c.id, c.name + ' (' + lvName(c.level) + ')'])), d.classId)}${FI('f_enrol', 'Enrolment date *', d.enrolDate, 'type="date"')}${FS('f_cert', 'Birth certificate', ['Yes', 'No', 'In process'], d.birthCert)}</div>
@@ -101,7 +100,7 @@ function learnerForm(l) {
   <div class="fl"><label>Home address * (enough detail for a home visit)</label><input id="f_address" value="${esc(d.address || '')}"></div>
   <div class="g2">${FS('f_orphan', 'Orphan status', ['None', 'One parent', 'Both parents', 'Not known'], d.orphan)}${FI('f_support', 'Learning or health support need (brief)', d.support)}</div>
   <div style="background:#f8fafc;border:1px solid var(--bd);border-radius:9px;padding:9px 11px;margin:6px 0 8px">
-    <label style="display:flex;gap:8px;font-size:12px;align-items:flex-start;color:var(--nv)"><input type="checkbox" id="f_consent" ${d.consent ? 'checked' : ''} style="margin-top:2px"><span><strong>The parent or guardian has agreed</strong> that Slum2School keeps this learner's information for education and safeguarding, and has been told who can see it. *</span></label>
+    <label style="display:flex;gap:8px;font-size:12px;align-items:flex-start;color:var(--nv)"><input type="checkbox" id="f_consent" ${d.consent ? 'checked' : ''} style="margin-top:2px"><span><strong>Guardian has agreed</strong> to Slum2School keeping this learner's information. *</span></label>
     <div class="g2" style="margin-top:6px">${FI('f_cdate', 'Date of consent', d.consentDate || today(), 'type="date"')}<label style="display:flex;gap:8px;font-size:12px;align-items:center;margin-top:18px"><input type="checkbox" id="f_photo" ${d.photoConsent ? 'checked' : ''}> Photos and stories allowed</label></div></div>
   <div style="display:flex;gap:7px;justify-content:flex-end"><button class="btn" data-a="closeM">Cancel</button><button class="btn p" data-a="saveLearner" data-p="${isNew ? '' : esc(l.id)}">Save</button></div>`;
 }
@@ -120,11 +119,11 @@ X.saveLearner = id => {
   if (!d.classId) return bad('Choose a class');
   if (!canClass(d.classId)) return bad('You cannot place a learner in that class');
   if (!d.enrolDate) return bad('Enter the enrolment date');
-  if (!g('f_guardian') || !g('f_phone') || !g('f_address')) return bad('Guardian, phone and address are needed for attendance follow-up');
-  if (!g('f_consent')) return bad('Guardian consent must be recorded before the record can be saved');
+  if (!g('f_guardian') || !g('f_phone') || !g('f_address')) return bad('Guardian, phone and address are required');
+  if (!g('f_consent')) return bad('Record guardian consent first');
   if (isNew && !dupOk) {
     const dup = allLearners().find(x => lc(x.first) === lc(d.first) && lc(x.last) === lc(d.last) && x.dob === d.dob);
-    if (dup) { dupOk = true; return bad('A learner with this name and date of birth already exists (' + dup.id + '). Press Save again only if it is a different child.'); }
+    if (dup) { dupOk = true; return bad('Already exists (' + dup.id + '). Press Save again if it is a different child.'); }
   }
   dupOk = false;
   const l = old || { id: newLearnerId(new Date(d.enrolDate).getFullYear()), status: 'Active', statusDate: d.enrolDate, entryLevel: lvFromClass(d.classId), createdAt: new Date().toISOString(), createdBy: me(), history: [] };
@@ -134,7 +133,7 @@ X.saveLearner = id => {
   if (isNew) logEvent(l, 'Enrolled', 'Joined ' + className(l.classId));
   saveLearner(l, isNew ? 'Enrolled learner' : 'Edited learner');
   closeModal(); tst(isNew ? fullName(l) + ' enrolled. ID ' + l.id : 'Saved');
-  if (isNew) { modal(`<h3>Learner enrolled</h3><p style="font-size:13px">${esc(fullName(l))} now has the permanent Learner ID:</p><p style="font-size:22px;font-weight:700;font-family:monospace;color:var(--nv);text-align:center;margin:10px 0">${esc(l.id)}</p><p class="lr-note">Write this ID on the learner's file. Use it, not the name, whenever records are shared.</p><div style="display:flex;gap:7px;justify-content:flex-end"><button class="btn" data-a="add">Enrol another</button><button class="btn p" data-a="closeM">Done</button></div>`); }
+  if (isNew) { modal(`<h3>Learner enrolled</h3><p style="font-size:13px">${esc(fullName(l))} now has the permanent Learner ID:</p><p style="font-size:22px;font-weight:700;font-family:monospace;color:var(--nv);text-align:center;margin:10px 0">${esc(l.id)}</p><p class="lr-note">Write this ID on the learner's file.</p><div style="display:flex;gap:7px;justify-content:flex-end"><button class="btn" data-a="add">Enrol another</button><button class="btn p" data-a="closeM">Done</button></div>`); }
   render();
 };
 
@@ -166,7 +165,7 @@ X.open = id => {
     <h3 style="margin-top:12px">Attendance</h3>
     <div style="font-size:12px">Term ${ct.term}: <strong>${st.pct == null ? 'no register yet' : st.pct + '% present'}</strong> (${st.P} present, ${st.L} late, ${st.A} absent, ${st.E} excused) · Last seen ${ls ? nice(ls) : 'never recorded'}${str.n ? ' · <span style="color:var(--rd)">absent ' + str.n + ' school day' + (str.n === 1 ? '' : 's') + ' in a row</span>' : ''}</div>
     <h3 style="margin-top:12px">Academic record</h3>
-    ${terms.length ? `<div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Session</th><th>Term</th><th>Class</th><th>Subjects</th><th>Average</th><th>Grade</th><th>Level</th></tr></thead><tbody>${terms.map(t => `<tr><td>${esc(t.r.session)}</td><td>${t.r.term}</td><td>${esc(t.cname)}</td><td>${t.calc.n}</td><td>${t.calc.avg == null ? '-' : t.calc.avg}</td><td>${t.calc.band ? t.calc.band.grade : '-'}</td><td>${t.calc.band ? esc(t.calc.band.level) : '-'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="lr-note">No scores recorded yet.</div>'}
+    ${terms.length ? `<div class="lr-wrap"><table class="lr-tbl"><thead><tr><th>Session</th><th>Period</th><th>Class</th><th>Subjects</th><th>Average</th><th>Grade</th><th>Level</th></tr></thead><tbody>${terms.map(t => `<tr><td>${esc(t.r.session)}</td><td>${periodLabel(t.r.term, t.r.per)}</td><td>${esc(t.cname)}</td><td>${t.calc.n}</td><td>${t.calc.avg == null ? '-' : t.calc.avg}</td><td>${t.calc.band ? t.calc.band.grade : '-'}</td><td>${t.calc.band ? esc(t.calc.band.level) : '-'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="lr-note">No scores recorded yet.</div>'}
     <h3 style="margin-top:12px">Checks</h3>
     <div style="font-size:12px">${hhs.length ? 'Household updates: ' + hhs.map(h => esc(h.session) + ' (' + nice(h.date) + ')').join(', ') : 'No household update yet.'}</div>
     ${lv.length ? '<div style="font-size:12px;margin-top:4px">Leaver follow-up: ' + lv.map(d => d.m + ' months (due ' + nice(d.due) + '): ' + (d.done ? esc(d.done.outcome) : '<span style="color:var(--am)">not yet done</span>')).join(' · ') + '</div>' : ''}
@@ -176,7 +175,7 @@ X.open = id => {
     <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">
       ${canEdit && isActive(l) ? `<button class="btn" data-a="exitOpen" data-p="${esc(l.id)}">Record exit</button>` : ''}
       ${isAdmin() && !isActive(l) ? `<button class="btn" data-a="reinstate" data-p="${esc(l.id)}">Reinstate</button>` : ''}
-      ${isAdmin() ? `<button class="btn" data-a="dupRemove" data-p="${esc(l.id)}" title="Only for a duplicate entry">Remove duplicate</button>` : ''}
+      ${isAdmin() ? `<button class="btn" data-a="deleteLearner" data-p="${esc(l.id)}"><i class="ti ti-trash"></i>Delete</button>` : ''}
       ${canEdit ? `<button class="btn p" data-a="edit" data-p="${esc(l.id)}">Edit</button>` : ''}<button class="btn" data-a="closeM">Close</button></div>`, true);
 };
 
@@ -184,7 +183,7 @@ X.open = id => {
 X.exitOpen = id => {
   const l = learner(id); if (!l) return;
   const last = lvFromClass(l.classId) === 'SSS3';
-  modal(`<h3>Record exit: ${esc(fullName(l))}</h3><div class="lr-note" style="margin-bottom:8px">The record is kept. Follow-up calls are scheduled for 6 and 12 months after the exit date.</div>
+  modal(`<h3>Record exit: ${esc(fullName(l))}</h3><div class="lr-note" style="margin-bottom:8px">Follow-ups are set for 6 and 12 months.</div>
     <div class="g2">${FS('x_type', 'Exit type *', EXIT_TYPES, last ? 'Graduated' : 'Withdrawn')}${FI('x_date', 'Exit date *', today(), 'type="date"')}</div>
     ${FI('x_reason', 'Reason *', last ? 'Completed SSS 3' : '')}${FI('x_dest', 'Where are they going? (school, training, work)', '')}
     <div style="display:flex;gap:7px;justify-content:flex-end"><button class="btn" data-a="closeM">Cancel</button><button class="btn p" data-a="exitSave" data-p="${esc(id)}">Save exit</button></div>`);
@@ -215,9 +214,9 @@ X.dupRemove = id => {
 /* ═════════════ paste a list ═════════════ */
 X.importOpen = () => {
   if (!myClasses().length) return bad('Add a class first (Setup)');
-  modal(`<h3>Paste a list of learners</h3><div class="lr-note" style="margin-bottom:6px">One learner per line, separated by tabs or commas, from Excel or Google Sheets. Columns in this order:<br><strong>First name, Surname, Sex (F/M), Date of birth (YYYY-MM-DD or DD/MM/YYYY), Class name, Guardian, Phone, Address</strong></div>
+  modal(`<h3>Paste a list of learners</h3><div class="lr-note" style="margin-bottom:6px">One learner per line. Paste from Excel. Columns:<br><strong>First name, Surname, Sex, Date of birth, Class, Guardian, Phone, Address</strong></div>
    <textarea id="i_txt" rows="9" style="width:100%;border:1.5px solid var(--bd);border-radius:8px;padding:8px;font-size:12px;font-family:monospace" placeholder="Ada, Okoro, F, 2016-03-14, Primary 3 - Makoko, Mrs Okoro, 08012345678, 12 Water St Makoko"></textarea>
-   <label style="display:flex;gap:8px;font-size:12px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="i_cons" style="margin-top:2px"><span>I confirm the parent or guardian of <strong>every</strong> learner listed has agreed to their information being kept.</span></label>
+   <label style="display:flex;gap:8px;font-size:12px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="i_cons" style="margin-top:2px"><span>I confirm guardian consent for <strong>every</strong> learner listed.</span></label>
    <div id="i_res" class="lr-note"></div>
    <div style="display:flex;gap:7px;justify-content:flex-end"><button class="btn" data-a="closeM">Cancel</button><button class="btn" data-a="importCheck">Check</button><button class="btn p" data-a="importGo">Import</button></div>`, true);
 };
@@ -252,7 +251,7 @@ X.importGo = () => {
 X.promoteOpen = () => {
   const cs = classes(); if (!cs.length) return bad('No classes yet');
   S.pFrom = S.pFrom || cs[0].id;
-  modal(`<h3>Year-end promotion</h3><div class="lr-note" style="margin-bottom:8px">Moves a whole class up at the end of the session. Pick the class to move, check each learner, then apply. Every move is kept in the learner's history.</div>
+  modal(`<h3>Year-end promotion</h3><div class="lr-note" style="margin-bottom:8px">Moves a class up at year end. Check each learner, then apply.</div>
     <div class="g2"><div class="fl"><label>Move learners from</label><select id="p_from" data-c="pFrom">${cs.map(c => `<option value="${c.id}"${S.pFrom === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div><div class="fl"><label>into</label><select id="p_to"></select></div></div>
     <div id="p_list"></div><div style="display:flex;gap:7px;justify-content:flex-end;margin-top:10px"><button class="btn" data-a="closeM">Cancel</button><button class="btn p" data-a="promoteGo">Apply</button></div>`, true);
   drawPromote();
@@ -285,9 +284,9 @@ X.promoteGo = () => {
 };
 
 /* ═════════════ export (admin, logged) ═════════════ */
-X.exportOpen = () => modal(`<h3>Export the learner register</h3><div class="lr-note" style="margin-bottom:8px">Exports leave the protected system, so each one is recorded in the audit log. Use the anonymised version for reports and sharing.</div>
-  <div style="display:flex;flex-direction:column;gap:8px"><button class="btn p" data-a="exportGo" data-p="anon" style="text-align:left"><strong>Anonymised</strong> - Learner ID, sex, age, class, status. No names, phones or addresses.</button>
-  <button class="btn" data-a="exportGo" data-p="full" style="text-align:left"><strong>Full register</strong> - everything, including names and contacts. Keep it secure and delete it after use.</button></div>
+X.exportOpen = () => modal(`<h3>Export the learner register</h3><div class="lr-note" style="margin-bottom:8px">Each export is logged. Use anonymised for sharing.</div>
+  <div style="display:flex;flex-direction:column;gap:8px"><button class="btn p" data-a="exportGo" data-p="anon" style="text-align:left"><strong>Anonymised</strong> - ID, sex, age, class, status only.</button>
+  <button class="btn" data-a="exportGo" data-p="full" style="text-align:left"><strong>Full register</strong> - everything, with names and contacts. Delete after use.</button></div>
   <div style="text-align:right;margin-top:10px"><button class="btn" data-a="closeM">Close</button></div>`);
 const csvq = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 function download(name, text) {
