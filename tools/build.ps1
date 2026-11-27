@@ -5,7 +5,7 @@ $enc = New-Object Text.UTF8Encoding($false)
 $idx = Join-Path $root 'index.html'
 $html = [IO.File]::ReadAllText($idx, $enc)
 $nl = if ($html.Contains("`r`n")) { "`r`n" } else { "`n" }
-foreach ($m in @(@{ dir = 'learners'; id = 's2s-learners' }, @{ dir = 'perf'; id = 's2s-perf' })) {
+foreach ($m in @(@{ dir = 'learners'; id = 's2s-learners' }, @{ dir = 'perf'; id = 's2s-perf' }, @{ dir = 'payfix'; id = 's2s-payfix' })) {
   $parts = Get-ChildItem (Join-Path $PSScriptRoot $m.dir) -Filter '*.js' | Sort-Object Name
   $js = "(function(){`n" + (($parts | ForEach-Object { [IO.File]::ReadAllText($_.FullName, $enc) }) -join "`n") + "`n})();"
   $block = '<script id="' + $m.id + '">' + $nl + $js + $nl + '</script>'
