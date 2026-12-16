@@ -39,6 +39,7 @@ Open your project at <https://supabase.com>, go to **SQL Editor → New query**,
 | 12 | `12_v613_requisition_drafts.sql` | **v6.13.** Requisition drafts: lets a draft be saved to, and edited in, the cloud |
 | 13 | `13_v614_learner_records.sql` | **v6.14.** Learner Records: one table for every learner, register, score and tracing record, with rules so a teacher sees only their own classes |
 | 14 | `14_v614_performance_tracker.sql` | **v6.14.** Daily Tracker: each person sees their own tasks, line managers see their reports, HR, ED and Super Admin see all |
+| 15 | `15_v615_thirteenth_month.sql` | **v6.15.** 13th month salary records, visible to HR, the ED and Finance only. Adds one new table; nothing existing is changed |
 
 Every file is safe to run more than once, so if you lose your place you can start that file again.
 Green "Success" with no rows returned is the normal result for files 1 to 5.

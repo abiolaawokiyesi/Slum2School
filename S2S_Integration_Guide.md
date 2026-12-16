@@ -24,8 +24,8 @@ queue.
 
 **Print-ready output carries the letterhead + background.** Both the requisition/memo and the
 payslip print through a branded document with the Slum2School logo, the faint children watermark,
-and `print-color-adjust:exact` so the background renders in the final PDF/print. See
-`S2S_Requisition_sample.pdf` for an example.
+and `print-color-adjust:exact` so the background renders in the final PDF/print. There is one letterhead
+only (`S2S_LH` in `index.html`); `tools/check_letterhead.ps1` fails the build if a second one appears.
 
 > The app stores data in the browser (localStorage). To make records permanent and reportable
 > across users, point the portal at the SQL backend below.
