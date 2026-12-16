@@ -187,7 +187,16 @@ function render() {
   let h = ''; try { h = TAB[S.tab](); } catch (e) { console.error(e); h = '<div class="card" style="padding:14px">Something went wrong: ' + esc(e.message) + '</div>'; }
   $('pf-body').innerHTML = h; setBadge();
 }
-PF.render = render; PF.changed = () => { if ($('pg-perf') && $('pg-perf').classList.contains('active') && !modalEl && !document.activeElement.closest('#pf-root input,#pf-root select,#pf-root textarea')) render(); };
+/* read-only summary for the staff activity report: per person, tasks planned and done and the average score in a date range */
+PF.period = function (from, to) {
+  const out = {};
+  list('days').forEach(d => {
+    if (d.sample || !d.date || d.date < from || d.date > to) return;
+    const sc = score(d.tasks), o = out[lc(d.email)] = out[lc(d.email)] || { days: 0, planned: 0, done: 0, sum: 0, n: 0, cleared: 0, submitted: 0 };
+    o.days++; o.planned += sc.planned; o.done += sc.done; if (sc.pct != null) { o.sum += sc.pct; o.n++; } if (cleared(d, sc)) o.cleared++; if (d.submitted) o.submitted++;
+  });
+  return out;
+};PF.render = render; PF.changed = () => { if ($('pg-perf') && $('pg-perf').classList.contains('active') && !modalEl && !document.activeElement.closest('#pf-root input,#pf-root select,#pf-root textarea')) render(); };
 const pending = () => visibleStaff().filter(s => s.email !== me() || (typeof CU !== 'undefined' && CU.type === 'superadmin')).reduce((n, s) => n + list('days').filter(d => d.email === s.email && d.submitted && d.appr === 'Pending').length, 0);
 function setBadge() { const b = $('pf-badge'); if (!b) return; const n = (isAdmin() || isManager()) ? pending() : 0; b.textContent = n; b.style.display = n ? '' : 'none'; }
 X.tab = p => { S.tab = p; render(); };

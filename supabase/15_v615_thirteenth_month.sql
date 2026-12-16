@@ -1,6 +1,6 @@
 -- ============================================================================
 --  S2S People Portal - v6.15 database update
---  SUPABASE - 15 - 13th month salary
+--  SUPABASE - 15 - 13th month salary (one person, a department, or all staff)
 --
 --  Run in the Supabase SQL editor. Safe to run again. It only adds a new table;
 --  no existing table, staff record or salary is touched.
@@ -13,6 +13,7 @@ create table if not exists public.thirteenth_month (
     staff_id     text not null,
     staff_name   text,
     role         text,
+    dept         text,                             -- department when it was raised
     base         text,                             -- 'gross' or 'basic'
     base_amount  numeric(14,2),                    -- the monthly figure it was worked from
     basis        text,                             -- 'full', 'prorata' or 'custom'
@@ -32,6 +33,8 @@ create table if not exists public.thirteenth_month (
     created_at   timestamptz default now(),
     updated_at   timestamptz default now()
 );
+
+alter table public.thirteenth_month add column if not exists dept text;
 
 alter table public.thirteenth_month enable row level security;
 

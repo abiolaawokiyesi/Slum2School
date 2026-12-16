@@ -18,13 +18,36 @@ const inApp = () => { const a = $('app'); return !!(a && a.classList.contains('o
    The portal calls launch() again a few seconds after it opens (when the cloud
    profile arrives) and whenever the profile changes. launch() always ends by
    opening the dashboard, which is what threw people off the page they were on. */
-let lastEmail = '';
+let lastEmail = '', dashOk = false, lastInput = 0;
+/* the only way onto the dashboard is the person asking for it (a tap, a click, a key), or a real sign-in */
+['pointerdown', 'click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
+const PKEY = 's2s_last_page';
+const _nav0 = window.nav;
+const blockedLog = [];
+/* the page the person was on before this load, read before anything can overwrite it */
+let pageBefore = ''; try { pageBefore = sessionStorage.getItem(PKEY) || ''; } catch (e) { }
+window.nav = nav = function (id, el) {
+  if (id === 'dashboard' && inApp() && !dashOk && Date.now() - lastInput > 1200) {
+    blockedLog.push({ at: new Date().toISOString(), page: pageId() }); if (blockedLog.length > 20) blockedLog.shift();
+    return;                                              // something other than the person tried to open the dashboard
+  }
+  const r = _nav0.apply(this, arguments);
+  try { if (id && inApp() && !dashOk) sessionStorage.setItem(PKEY, id); } catch (e) { }
+  return r;
+};
+window.s2sBlockedDashboard = () => blockedLog.slice();
+
 const _launch = window.launch;
 window.launch = launch = function (u) {
   const email = lc(u && u.email);
   const already = inApp() && email && email === lastEmail;
   lastEmail = email;
-  if (!already) return _launch.apply(this, arguments);
+  if (!already) {
+    dashOk = true;                                       // a real sign-in opens the dashboard
+    let r; try { r = _launch.apply(this, arguments); } finally { dashOk = false; }
+    resumePage();
+    return r;
+  }
   const realNav = window.nav, realToast = window.toast; let soft = true;
   window.nav = nav = function (id) { if (soft && id === 'dashboard') return; return realNav.apply(this, arguments); };
   window.toast = toast = function (m) { if (soft && /^Welcome,/.test(String(m))) return; return realToast.apply(this, arguments); };
@@ -32,7 +55,24 @@ window.launch = launch = function (u) {
   finally { soft = false; window.nav = nav = realNav; window.toast = toast = realToast; }
 };
 const _logout = window.logout;
-window.logout = logout = function () { lastEmail = ''; return _logout.apply(this, arguments); };
+window.logout = logout = function () { lastEmail = ''; try { sessionStorage.removeItem(PKEY); } catch (e) { } return _logout.apply(this, arguments); };
+
+/* a reload (an app update, a pull-to-refresh) brings the person back to the page they were on */
+let resumed = false;
+function resumePage() {
+  if (resumed) return; resumed = true;
+  let type = ''; try { type = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || ''; } catch (e) { }
+  const id = pageBefore;
+  if (type !== 'reload' || !id || id === 'dashboard') return;
+  let tries = 0;
+  (function go() {
+    if (!inApp()) return;
+    if (document.getElementById('pg-' + id)) {
+      const item = document.querySelector('.sidebar .sbi[onclick*="nav(\'' + id + '\'"]') || null;
+      try { window.nav(id, item); } catch (e) { }
+    } else if (++tries < 12) setTimeout(go, 500);        // pages added a moment after sign-in (learners, tracker)
+  })();
+}
 
 /* ── 2 · apply a new version when the tab is left ── */
 window.s2sApplyUpdate = function () {
